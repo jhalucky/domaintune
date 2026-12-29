@@ -97,3 +97,53 @@ from domaintune.tools.table_operations import parse_table_number
 )
 def test_parse_financial_table_numbers(cell, expected):
     assert parse_table_number(cell) == pytest.approx(expected)
+
+
+
+def test_normalize_row_label_whitespace_and_case():
+    assert get_table_row(
+        TABLE,
+        "  OPERATING   INCOME  "
+    ) == [895.2, 808.4, 762.6]
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [
+        "1e3",
+        "12.3.4",
+        "abc",
+        "not available",
+    ],
+)
+def test_reject_malformed_numeric_cells(cell):
+    with pytest.raises(ValueError):
+        parse_table_number(cell)
+
+
+def test_reject_non_string_table_cell():
+    with pytest.raises(TypeError):
+        parse_table_number(1234)
+
+
+def test_empty_table():
+    with pytest.raises(ValueError, match="non-empty"):
+        get_table_row([], "revenue")
+
+
+def test_table_row_with_no_numeric_values():
+    table = [
+        ["", "2024", "2023"],
+        ["revenue", "", None],
+    ]
+
+    with pytest.raises(ValueError, match="No numeric values"):
+        get_table_row(table, "revenue")
+
+
+def test_currency_with_accounting_negative():
+    assert parse_table_number("($2,500.75)") == pytest.approx(-2500.75)
+
+
+def test_negative_percentage():
+    assert parse_table_number("(12.5%)") == pytest.approx(-0.125)

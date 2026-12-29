@@ -5,10 +5,39 @@ import math
 import re
 
 
-NUMBER_PATTERN = re.compile(
-    r"[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+TABLE_CELL_PATTERN = re.compile(
+    r"""
+    ^\s*
+    (?P<accounting>\()?
+    \s*
+    (?P<currency>[$€£₹])?
+    \s*
+    (?P<sign>[+-])?
+    \s*
+    (?P<number>
+        (?:\d{1,3}(?:,\d{3})+|\d+)
+        (?:\.\d+)?
+    )
+    \s*
+    (?P<percentage>%)?
+    \s*
+    (?(accounting)\))
+    \s*
+    (?:
+        \(
+        \s*
+        (?:[$€£₹]\s*)?
+        [+-]?
+        (?:\d{1,3}(?:,\d{3})+|\d+)
+        (?:\.\d+)?
+        \s*%?
+        \s*
+        \)
+    )?
+    \s*$
+    """,
+    re.VERBOSE,
 )
-
 
 def normalize_label(value: str) -> str:
     """Normalize a table row label for exact matching."""
@@ -16,37 +45,33 @@ def normalize_label(value: str) -> str:
 
 
 def parse_table_number(cell: str) -> float:
-    """Parse financial table values, including accounting negatives."""
+    """Strictly parse financial table values."""
 
     if not isinstance(cell, str):
         raise TypeError("Table cell must be a string.")
 
-    text = cell.strip().replace(",", "")
+    text = cell.strip()
 
     if not text:
         raise ValueError("Table cell cannot be empty.")
 
-    # Accounting notation: (1234), ($1234), (15.5%)
-    is_negative = (
-        text.startswith("(")
-        and text.endswith(")")
-    )
-
-    if is_negative:
-        text = text[1:-1].strip()
-
-    match = NUMBER_PATTERN.search(text)
+    match = TABLE_CELL_PATTERN.fullmatch(text)
 
     if not match:
-        raise ValueError(f"No numeric value found in cell: {cell}")
+        raise ValueError(
+            f"Invalid financial table value: {cell}"
+        )
 
-    value = float(match.group())
+    value = float(match.group("number").replace(",", ""))
 
-    if "%" in text:
-        value /= 100
+    if match.group("sign") == "-":
+        value = -value
 
-    if is_negative:
+    if match.group("accounting"):
         value = -abs(value)
+
+    if match.group("percentage"):
+        value /= 100
 
     if not math.isfinite(value):
         raise ValueError(f"Non-finite table value: {cell}")
