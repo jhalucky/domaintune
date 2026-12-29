@@ -106,3 +106,102 @@ def test_empty_context_is_rejected():
             question="What is the operating profit?",
             program="subtract(3000, 2100)",
         )
+
+
+def test_accepts_correct_revenue_growth_by_period():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(4000,3000),divide(#0,3000)"
+
+    assert validate_financial_operand_roles(
+        context, question, program
+    ) == []
+
+
+def test_rejects_reversed_revenue_growth_periods():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(3000,4000),divide(#0,4000)"
+
+    errors = validate_financial_operand_roles(
+        context, question, program
+    )
+
+    assert any("newer period" in error for error in errors)
+    assert any("older period" in error for error in errors)
+
+
+def test_rejects_wrong_revenue_growth_denominator():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(4000,3000),divide(#0,4000)"
+
+    errors = validate_financial_operand_roles(
+        context, question, program
+    )
+
+    assert any("older period's revenue" in error for error in errors)
+
+
+def test_accepts_revenue_growth_percentage_program():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth percentage from 2024 to 2025?"
+    program = (
+        "subtract(4000,3000),"
+        "divide(#0,3000),"
+        "multiply(#1,const_100)"
+    )
+
+    assert validate_financial_operand_roles(
+        context, question, program
+    ) == []
+
+
+def test_does_not_guess_when_revenue_period_is_missing():
+    context = "Revenue in 2025 was 4000."
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(4000,3000),divide(#0,3000)"
+
+    assert validate_financial_operand_roles(
+        context, question, program
+    ) == []
+
+
+def test_does_not_guess_when_period_has_ambiguous_revenue():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2024 was 3200. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(4000,3000),divide(#0,3000)"
+
+    assert validate_financial_operand_roles(
+        context, question, program
+    ) == []
+
+
+def test_uses_question_years_when_context_has_three_periods():
+    context = (
+        "Revenue in 2023 was 2000. "
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+    question = "What was revenue growth from 2024 to 2025?"
+    program = "subtract(4000,3000),divide(#0,3000)"
+
+    assert validate_financial_operand_roles(
+        context, question, program
+    ) == []
