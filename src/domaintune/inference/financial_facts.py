@@ -146,22 +146,40 @@ def extract_financial_facts(
             except ValueError:
                 continue
 
+            
             period = (
                 match.group("prefix_year")
                 or match.group("middle_year")
                 or match.group("suffix_year")
             )
 
+            source_text = match.group(0)
+            match_end = match.end()
+
+            # Capture a reporting year following the value.
+            if period is None:
+                suffix_match = re.match(
+                    r"\s*(?:in|for|during)\s+(20\d{2})\b",
+                    context[match.end():],
+                    flags=re.IGNORECASE,
+                )
+
+                if suffix_match:
+                    period = suffix_match.group(1)
+                    match_end = match.end() + suffix_match.end()
+                    source_text = context[match.start():match_end]
+
             facts.append(
                 FinancialFact(
                     metric=metric,
                     value=value,
-                    source_text=match.group(0),
+                    source_text=source_text,
                     period=period,
                 )
             )
 
-            occupied_spans.append(match.span())
+            occupied_spans.append((match.start(), match_end))
+
 
     return sorted(
         facts,

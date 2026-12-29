@@ -84,3 +84,78 @@ def test_unlabelled_numbers_are_not_extracted():
 def test_empty_context_rejected():
     with pytest.raises(ValueError):
         extract_financial_facts(" ")
+
+
+from domaintune.inference.financial_facts import (
+    facts_to_period_dict,
+)
+
+
+def test_extract_prefix_year():
+    facts = extract_financial_facts(
+        "2024 revenue was 3000."
+    )
+
+    assert facts[0].metric == "revenue"
+    assert facts[0].value == 3000
+    assert facts[0].period == "2024"
+
+
+def test_extract_middle_year():
+    facts = extract_financial_facts(
+        "Revenue in 2025 was 4000."
+    )
+
+    assert facts[0].period == "2025"
+    assert facts[0].value == 4000
+
+
+def test_extract_suffix_year():
+    facts = extract_financial_facts(
+        "Revenue was 4000 in 2025."
+    )
+
+    assert facts[0].period == "2025"
+    assert facts[0].value == 4000
+
+
+def test_extract_multiple_periods():
+    context = (
+        "Revenue in 2024 was 3000. "
+        "Revenue in 2025 was 4000."
+    )
+
+    result = facts_to_period_dict(
+        extract_financial_facts(context)
+    )
+
+    assert result["revenue"] == {
+        "2024": [3000.0],
+        "2025": [4000.0],
+    }
+
+
+def test_extract_multiple_metrics_across_periods():
+    context = (
+        "2024 revenue was 3000. "
+        "2025 revenue was 4000. "
+        "2024 operating expenses were 2100. "
+        "2025 operating expenses were 2600."
+    )
+
+    result = facts_to_period_dict(
+        extract_financial_facts(context)
+    )
+
+    assert result["revenue"]["2024"] == [3000.0]
+    assert result["revenue"]["2025"] == [4000.0]
+    assert result["operating_expenses"]["2024"] == [2100.0]
+    assert result["operating_expenses"]["2025"] == [2600.0]
+
+
+def test_period_is_not_invented():
+    facts = extract_financial_facts(
+        "Revenue was 3000."
+    )
+
+    assert facts[0].period is None
