@@ -139,3 +139,66 @@ def test_table_operation_in_multi_step_program():
     result = execute_program(program, table=table)
 
     assert result == pytest.approx(1 / 3)
+
+
+def test_addition():
+    assert execute_program("add(120, 80)") == pytest.approx(200)
+
+
+def test_multiplication():
+    assert execute_program("multiply(12, 8)") == pytest.approx(96)
+
+
+def test_exponentiation():
+    assert execute_program("exp(2, 3)") == pytest.approx(8)
+
+
+def test_negative_operands():
+    assert execute_program("subtract(-50, -20)") == pytest.approx(-30)
+
+
+def test_negative_decimal_operands():
+    assert execute_program("add(-10.5, 4.25)") == pytest.approx(-6.25)
+
+
+def test_negative_exponent():
+    assert execute_program("exp(2, -2)") == pytest.approx(0.25)
+
+
+def test_zero_exponent():
+    assert execute_program("exp(10, 0)") == pytest.approx(1)
+
+
+def test_invalid_operation():
+    with pytest.raises(ValueError, match="Unsupported operation"):
+        execute_program("modulo(10, 3)")
+
+
+def test_invalid_argument_count():
+    with pytest.raises(ValueError, match="Unsupported operation"):
+        execute_program("add(10)")
+
+
+def test_invalid_percentage_operand():
+    with pytest.raises(ValueError, match="Invalid percentage"):
+        execute_program("multiply(100, abc%)")
+
+
+def test_non_finite_operand():
+    with pytest.raises(ValueError, match="Non-finite operand"):
+        execute_program("add(inf, 10)")
+
+
+def test_malformed_parentheses():
+    with pytest.raises(ValueError, match="Unbalanced parentheses"):
+        execute_program("add(10, 20")
+
+
+def test_trailing_comma():
+    with pytest.raises(ValueError, match="Invalid operation syntax"):
+        execute_program("add(10, 20),")
+
+
+def test_empty_operand():
+    with pytest.raises(ValueError):
+        execute_program("add(10, )")

@@ -16,11 +16,6 @@ from domaintune.inference.financial_role_validator import (
     validate_financial_operand_roles,
 )
 
-
-
-
-
-
 PROGRAM_EXTRACTION_PROMPT = """
 You are a financial reasoning program generator.
 
