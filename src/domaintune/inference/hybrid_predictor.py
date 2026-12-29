@@ -12,6 +12,11 @@ from domaintune.inference.reasoning_validator import validate_program
 from domaintune.inference.semantic_validator import (
     validate_semantic_structure,
 )
+from domaintune.inference.financial_role_validator import (
+    validate_financial_operand_roles,
+)
+
+
 
 
 
@@ -207,6 +212,18 @@ def generate_hybrid_answer(
         raise ValueError(
             "Generated program failed semantic validation: "
             + "; ".join(semantic_errors)
+        )
+
+    role_errors = validate_financial_operand_roles(
+    context=context,
+    question=question,
+    program=program,
+)
+
+    if role_errors:
+        raise ValueError(
+            "Generated program failed financial role validation: "
+            + "; ".join(role_errors)
         )
 
     result = execute_program(
