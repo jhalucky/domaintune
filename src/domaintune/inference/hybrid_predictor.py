@@ -186,6 +186,8 @@ def generate_hybrid_answer(
     if program.lower() == "unsupported":
         return "Insufficient information."
 
+    print(f"DOMAINTUNE GENERATED PROGRAM: {program}", flush=True)
+
     validation_errors = validate_program(
         program=program,
         context=context,
