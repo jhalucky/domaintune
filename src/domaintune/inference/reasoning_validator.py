@@ -36,23 +36,41 @@ def extract_available_numbers(
     context: str,
     table: list[list] | None = None,
 ) -> set[float]:
-    """Extract numeric values explicitly available in the input."""
+    """Extract numeric values, including explicitly stated financial scales."""
 
     values = set()
 
-    for match in NUMBER_PATTERN.findall(context):
-        token = match.replace(",", "")
-        is_percentage = token.endswith("%")
+    number_pattern = re.compile(
+        r"(?<![A-Za-z0-9_])"
+        r"(?P<number>[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)"
+        r"\s*"
+        r"(?P<scale>thousand|million|billion|trillion)?"
+        r"\s*(?P<percentage>%)?",
+        re.IGNORECASE,
+    )
 
-        if is_percentage:
-            token = token[:-1]
+    scale_factors = {
+        "thousand": 1_000,
+        "million": 1_000_000,
+        "billion": 1_000_000_000,
+        "trillion": 1_000_000_000_000,
+    }
 
-        value = float(token)
+    def add_numbers(text: str) -> None:
+        for match in number_pattern.finditer(text):
+            token = match.group("number").replace(",", "")
+            value = float(token)
 
-        if is_percentage:
-            value /= 100
+            scale = match.group("scale")
+            if scale:
+                value *= scale_factors[scale.lower()]
 
-        values.add(value)
+            if match.group("percentage"):
+                value /= 100
+
+            values.add(value)
+
+    add_numbers(context)
 
     if table is not None:
         for row in table:
@@ -60,22 +78,8 @@ def extract_available_numbers(
                 continue
 
             for cell in row[1:]:
-                if cell is None:
-                    continue
-
-                for match in NUMBER_PATTERN.findall(str(cell)):
-                    token = match.replace(",", "")
-                    is_percentage = token.endswith("%")
-
-                    if is_percentage:
-                        token = token[:-1]
-
-                    value = float(token)
-
-                    if is_percentage:
-                        value /= 100
-
-                    values.add(value)
+                if cell is not None:
+                    add_numbers(str(cell))
 
     return values
 
