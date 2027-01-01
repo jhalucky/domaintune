@@ -47,9 +47,40 @@ Rules:
 10. If the question cannot be answered from the supplied information,
     return {"program": "unsupported"}.
 
+Financial calculation rules:
+11. Revenue growth, profit growth, sales growth, and other
+    percentage growth questions require:
+    subtract(current_value, previous_value),
+    divide(#0, previous_value),
+    multiply(#1, const_100).
+
+12. For growth questions, the current/latest value must be the
+    first operand of subtraction. The previous/earlier value
+    must be the second operand.
+
+13. Never use add() to calculate growth, increase, or percentage
+    change between two financial values.
+
+14. Percentage change is:
+    (new_value - old_value) / old_value * 100.
+
+15. If the question asks for an absolute increase or decrease,
+    use subtraction only. Do not divide or multiply by 100.
+
+16. If the question asks for a ratio, use division.
+    Do not confuse a ratio with percentage growth.
+
+17. Follow the requested calculation exactly. Do not substitute
+    addition for subtraction or another operation for the
+    mathematically required operation.
+
+18. Do not stop after an intermediate operation. Complete every
+    operation required to answer the question before returning
+    the program.
+    
 Return ONLY valid JSON in this format:
 
-{"program": "subtract(3000, 2100)"}
+{"program": "subtract(500000000, 400000000), divide(#0, 400000000), multiply(#1, const_100)"}
 """
 
 
