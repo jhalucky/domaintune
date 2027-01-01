@@ -77,7 +77,7 @@ Financial calculation rules:
 18. Do not stop after an intermediate operation. Complete every
     operation required to answer the question before returning
     the program.
-    
+
 Return ONLY valid JSON in this format:
 
 {"program": "subtract(500000000, 400000000), divide(#0, 400000000), multiply(#1, const_100)"}
@@ -152,6 +152,8 @@ def _generate_program(
         skip_special_tokens=True,
     ).strip()
 
+    print("DOMAINTUNE RAW MODEL OUTPUT:", repr(raw), flush=True)
+    
     match = re.search(
         r"\{.*\}",
         raw,
