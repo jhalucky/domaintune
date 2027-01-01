@@ -56,7 +56,8 @@ NUMBER = (
     r"\(?\s*[$₹£€]?\s*[-+]?"
     r"(?:\d{1,3}(?:,\d{3})+|\d+)"
     r"(?:\.\d+)?\s*\)?"
-    r"%?"
+    r"(?:\s*(?:thousand|million|billion|trillion))?"
+    r"\s*%?"
 )
 
 CONNECTOR = (
@@ -75,24 +76,47 @@ ALIASES = sorted(
 
 
 def _parse_value(raw_value: str) -> float:
-    """Parse financial numbers, currencies, negatives and percentages."""
+    """Parse financial numbers, currencies, scales, negatives and percentages."""
 
     text = re.sub(r"[$₹£€]", "", raw_value.strip())
     text = text.replace(",", "").strip()
 
     is_negative = (
         text.startswith("(")
-        and text.endswith(")")
+        and ")" in text
     )
 
-    text = text.strip("()").strip()
+    if is_negative:
+        text = text[1:text.index(")")].strip()
+
+    scale_match = re.search(
+        r"\s*(thousand|million|billion|trillion)\s*$",
+        text,
+        flags=re.IGNORECASE,
+    )
+
+    scale_factor = 1
+
+    if scale_match:
+        scale_factors = {
+            "thousand": 1_000,
+            "million": 1_000_000,
+            "billion": 1_000_000_000,
+            "trillion": 1_000_000_000_000,
+        }
+
+        scale_factor = scale_factors[
+            scale_match.group(1).lower()
+        ]
+
+        text = text[:scale_match.start()].strip()
 
     is_percentage = text.endswith("%")
 
     if is_percentage:
         text = text[:-1].strip()
 
-    value = float(text)
+    value = float(text) * scale_factor
 
     if is_negative:
         value = -abs(value)

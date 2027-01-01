@@ -159,3 +159,34 @@ def test_period_is_not_invented():
     )
 
     assert facts[0].period is None
+
+
+@pytest.mark.parametrize(
+    ("raw_value", "expected"),
+    [
+        ("500 million", 500_000_000),
+        ("2.5 billion", 2_500_000_000),
+        ("300 thousand", 300_000),
+        ("1 trillion", 1_000_000_000_000),
+    ],
+)
+def test_extract_scaled_financial_values(raw_value, expected):
+    context = f"Revenue was {raw_value}."
+
+    result = facts_to_dict(extract_financial_facts(context))
+
+    assert result["revenue"] == [float(expected)]
+
+
+def test_extract_scaled_revenue_with_reporting_periods():
+    context = (
+        "Revenue in 2024 was $500 million. "
+        "Revenue in 2023 was $400 million."
+    )
+
+    result = facts_to_period_dict(
+        extract_financial_facts(context)
+    )
+
+    assert result["revenue"]["2024"] == [500_000_000.0]
+    assert result["revenue"]["2023"] == [400_000_000.0]
