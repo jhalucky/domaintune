@@ -78,7 +78,38 @@ Financial calculation rules:
     operation required to answer the question before returning
     the program.
 
-Return ONLY valid JSON in this format:
+CRITICAL OUTPUT REQUIREMENTS:
+
+1. You are a PROGRAM GENERATOR, NOT an answer generator.
+2. NEVER return the calculated answer.
+3. NEVER return a percentage, number, explanation, or natural-language sentence.
+4. ALWAYS return a JSON object containing exactly one key: "program".
+5. The value of "program" must be a valid sequential FinQA program.
+6. Even if you know the final answer, you MUST express the calculation
+   using supported operations.
+7. Do not use Markdown code fences.
+
+Examples:
+
+Question: What is the net profit margin?
+Context: Revenue was 800 million. Net income was 120 million.
+
+Output:
+{"program": "divide(120000000, 800000000), multiply(#0, const_100)"}
+
+Question: What was revenue growth?
+Context: Revenue in 2024 was 500 million. Revenue in 2023 was 400 million.
+
+Output:
+{"program": "subtract(500000000, 400000000), divide(#0, 400000000), multiply(#1, const_100)"}
+
+Question: What is the total revenue?
+Context: Revenue was 500 million.
+
+Output:
+{"program": "unsupported"}
+
+Return ONLY the JSON object. No other text.
 
 {"program": "subtract(500000000, 400000000), divide(#0, 400000000), multiply(#1, const_100)"}
 """
